@@ -31,11 +31,11 @@ jobs:
 
       - name: Push both tags
         run: |
-          docker push ${{ secrets.DOCKER_USERNAME }}/myapp:${{ steps.vars.outputs.TAG }}
-          docker push ${{ secrets.DOCKER_USERNAME }}/myapp:latest
+          docker push ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }}
+          docker push ${{ secrets.DOCKER_USERNAME }}/flask-hello:latest
 
       - name: Show Image Tags Published
         run: |
           echo "Published:"
-          echo "- myapp:${{ steps.vars.outputs.TAG }}"
-          echo "- myapp:latest"
+          echo "- flask-hello:${{ steps.vars.outputs.TAG }}"
+          echo "- flask-hello:latest"
