@@ -24,10 +24,10 @@ jobs:
         run: echo "TAG=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
       - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_USERNAME }}/myapp:${{ steps.vars.outputs.TAG }} .
+        run: docker build -t ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }} .
 
       - name: Tag as latest
-        run: docker tag ${{ secrets.DOCKER_USERNAME }}/myapp:${{ steps.vars.outputs.TAG }} ${{ secrets.DOCKER_USERNAME }}/myapp:latest
+        run: docker tag ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }} ${{ secrets.DOCKER_USERNAME }}/flask-hello:latest
 
       - name: Push both tags
         run: |
