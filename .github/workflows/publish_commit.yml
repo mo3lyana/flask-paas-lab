@@ -1,41 +1,59 @@
-name: Build and Push Docker Image
+name: Build & Push Docker Image
 
 on:
   push:
-    branches: [ "main" ]
-  workflow_dispatch:
+    branches: [ main ]
+
+env:
+  REGISTRY: docker.io
+  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/flask-hello
 
 jobs:
   build:
     runs-on: ubuntu-latest
+	if: github.event_name == 'push'  
 
     steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
+    - name: Checkout code 
+	  uses: actions/checkout@v3
 
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_TOKEN }}
+	- name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
 
-      - name: Set Image Tag
-        id: vars
-        run: echo "TAG=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+    - name: Login Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
 
-      - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }} .
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v4
+      with:
+        images: ${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=sha,prefix={{branch}}-
 
-      - name: Tag as latest
-        run: docker tag ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }} ${{ secrets.DOCKER_USERNAME }}/flask-hello:latest
+	- name: Build and push Docker image
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
 
-      - name: Push both tags
-        run: |
-          docker push ${{ secrets.DOCKER_USERNAME }}/flask-hello:${{ steps.vars.outputs.TAG }}
-          docker push ${{ secrets.DOCKER_USERNAME }}/flask-hello:latest
 
-      - name: Show Image Tags Published
-        run: |
-          echo "Published:"
-          echo "- flask-hello:${{ steps.vars.outputs.TAG }}"
-          echo "- flask-hello:latest"
+    - name: Verify deployment
+      run: |
+        echo "✅ Docker image berhasil di-build dan di-push!"
+        echo "📦 Image: ${{ env.IMAGE_NAME }}"
+        echo "🏷️ Tags: ${{ steps.meta.outputs.tags }}"
+        echo "🔗 URL: https://hub.docker.com/r/${{ secrets.DOCKER_USERNAME }}/my-flask-app"
+    
+    - name: Notify success
+      if: success()
+      run: |
+        echo "🎉 CI/CD pipeline berhasil dijalankan!"
